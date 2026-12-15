@@ -1,0 +1,62 @@
+{
+  "name": "dsh-zero-g-xmas-ui",
+  "version": "1.0.0",
+  "description": "Antigravity-inspired Zero-G Christmas theme plugin for DeepSeek Harness (DSH Desktop & Web): obsidian midnight palette, sculpted frosted snow cap on the composer bar, zero-gravity snowfall, and Aurora/Frost variants. 反重力风格圣诞主题插件，适配 DSH Desktop 与 Web。",
+  "icon": "assets/logo.svg",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-plugin-desktop",
+    "theme",
+    "christmas",
+    "snow",
+    "antigravity",
+    "zero-g",
+    "dark-theme",
+    "web-ui"
+  ],
+  "author": "work8mi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/work8mi/dsh-zero-g-xmas-ui.git"
+  },
+  "homepage": "https://github.com/work8mi/dsh-zero-g-xmas-ui",
+  "bugs": {
+    "url": "https://github.com/work8mi/dsh-zero-g-xmas-ui/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ],
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "files": [
+    "assets",
+    "lib",
+    "preview",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "verify": "node scripts/verify.mjs"
+  }
+}

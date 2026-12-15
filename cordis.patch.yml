@@ -1,0 +1,6 @@
+# DeepSeek Harness bundle patch: registers the Zero-G Christmas UI theme plugin
+# into a profile's plugin tree (works for both `dsh web` and DSH Desktop).
+# The browser half (`./client`) is loaded automatically via `dsh.client` in package.json.
+- insert:
+    - id: zero-g-xmas-ui
+      name: 'dsh-zero-g-xmas-ui'

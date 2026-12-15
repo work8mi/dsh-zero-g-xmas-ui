@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSH Zero-G Xmas UI — Live Simulator Preview</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d11'/%3E%3Cpath d='M16 6v20M7.3 11l17.4 10M24.7 11L7.3 21' stroke='%23d4e0ef' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    /* Default DSH base tokens (light & dark fallback before plugin overrides) */
+    :root {
+      --dsw-radius-sm: 8px;
+      --dsw-radius-md: 12px;
+      --dsw-radius-lg: 14px;
+      --dsw-radius-panel: 20px;
+      --dsh-composer-card-max-width: 760px;
+      --dsw-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --ds-font-family-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body {
+      --dsw-alias-bg-base: #ffffff;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #f9fafb;
+      --dsw-alias-bg-layer-3: #f1f3f5;
+      --dsw-alias-border-l1: rgba(0, 0, 0, 0.06);
+      --dsw-alias-border-l2: rgba(0, 0, 0, 0.12);
+      --dsw-alias-border-l3: rgba(0, 0, 0, 0.16);
+      --dsw-alias-label-primary: #0f1115;
+      --dsw-alias-label-secondary: #525866;
+      --dsw-alias-label-tertiary: #7b818f;
+      --dsw-alias-label-caption: #9aa0ad;
+      --dsw-alias-label-on-color: #ffffff;
+      --dsw-alias-button-info-fill: #3b66f5;
+      --dsw-alias-button-info-hover: #2d55df;
+      --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
+      --dsw-alias-interactive-bg-active: rgba(38, 49, 72, 0.10);
+      --dsw-alias-state-business-primary: #3b66f5;
+      --dsw-alias-state-business-tertiary: rgba(59, 102, 245, 0.10);
+      --dsw-specific-sidebar-fill: #f6f8fa;
+      --dsw-specific-sidebar-nav-item-active: #e7ecf2;
+      --dsw-specific-sidebar-nav-item-hover: #edf1f6;
+      --dsw-specific-input-major: #ffffff;
+      --dsw-specific-bubble: #eff2f7;
+      --dsw-alias-markdown-code-block: #f4f6f9;
+      --dsw-alias-markdown-code-block-banner: #eaeef4;
+      --dsw-alias-markdown-inline-code: #eceff4;
+      --shiki-foreground: #1e293b;
+      --shiki-token-comment: #64748b;
+      --shiki-token-keyword: #2563eb;
+      --shiki-token-string: #15803d;
+      --shiki-token-function: #6d28d9;
+      --shiki-token-constant: #b45309;
+      margin: 0;
+      font-family: var(--dsw-font-family);
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body[data-ds-dark-theme] {
+      --dsw-alias-bg-base: #151517;
+      --dsw-alias-bg-layer-1: #1b1b1c;
+      --dsw-alias-bg-layer-2: #232324;
+      --dsw-alias-bg-layer-3: #2c2c2e;
+      --dsw-alias-border-l1: rgba(255, 255, 255, 0.06);
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.12);
+      --dsw-alias-border-l3: rgba(255, 255, 255, 0.16);
+      --dsw-alias-label-primary: #f5f7fa;
+      --dsw-alias-label-secondary: #b4b9c2;
+      --dsw-alias-label-tertiary: #8c929e;
+      --dsw-alias-label-caption: #6e737e;
+      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.08);
+      --dsw-alias-interactive-bg-active: rgba(255, 255, 255, 0.14);
+      --dsw-specific-sidebar-fill: #1b1b1c;
+      --dsw-specific-sidebar-nav-item-active: #2c2c2e;
+      --dsw-specific-sidebar-nav-item-hover: #242426;
+      --dsw-specific-input-major: #242426;
+      --dsw-specific-bubble: #262629;
+      --dsw-alias-markdown-code-block: #1b1b1e;
+      --dsw-alias-markdown-code-block-banner: #242428;
+      --dsw-alias-markdown-inline-code: #2c2c30;
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Simulated DSH AppFrame */
+    .app-frame {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      height: 100vh;
+      width: 100vw;
+      background: var(--dsw-alias-bg-base);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--dsw-specific-sidebar-fill);
+      border-right: 0.5px solid var(--dsw-alias-border-l1);
+      padding: 12px 10px;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 10px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .dot.r { background: #ff5f57; }
+    .dot.y { background: #febc2e; }
+    .dot.g { background: #28c840; }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--dsw-alias-label-tertiary);
+    }
+
+    .new-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .new-btn:hover { background: var(--dsw-specific-sidebar-nav-item-hover); }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--dsw-alias-label-caption);
+      padding: 10px 10px 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      color: var(--dsw-alias-label-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .nav-item:hover {
+      background: var(--dsw-specific-sidebar-nav-item-hover);
+      color: var(--dsw-alias-label-primary);
+    }
+    .nav-item.active {
+      background: var(--dsw-specific-sidebar-nav-item-active);
+      color: var(--dsw-alias-label-primary);
+      font-weight: 500;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 0.5px solid var(--dsw-alias-border-l1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sim-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 0.5px solid var(--dsw-alias-border-l1);
+      font-size: 11px;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .sim-btns {
+      display: flex;
+      gap: 5px;
+    }
+    .sim-bar button {
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .sim-bar button.active {
+      background: var(--dsw-alias-state-business-tertiary);
+      border-color: var(--dsw-alias-state-business-primary);
+      color: var(--dsw-alias-label-primary);
+    }
+
+    /* Main Center Column */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+      position: relative;
+      background: var(--dsw-alias-bg-base);
+    }
+
+    .topbar {
+      height: 48px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+      font-size: 13px;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .topbar-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--dsw-alias-label-primary);
+      font-weight: 500;
+    }
+    .badge {
+      font-size: 11px;
+      font-family: var(--ds-font-family-code);
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--dsw-alias-state-business-tertiary);
+      color: var(--dsw-alias-label-primary-bluish, var(--dsw-alias-label-primary));
+      border: 0.5px solid var(--dsw-alias-border-l2);
+    }
+
+    .content-stage {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 28px 16px;
+    }
+
+    .content-stage.hero-mode {
+      justify-content: center;
+      align-items: center;
+      padding-bottom: 72px;
+    }
+
+    .hero-stack {
+      width: 100%;
+      max-width: var(--dsh-composer-card-max-width);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-headline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 8px;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--dsw-alias-label-primary);
+      letter-spacing: -0.015em;
+    }
+
+    .chat-thread {
+      width: 100%;
+      max-width: var(--dsh-composer-card-max-width);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 24px;
+    }
+
+    .msg_userStack {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .msg_userStack .msg_bubble {
+      max-width: 82%;
+      padding: 10px 15px;
+      border-radius: 16px;
+      background: var(--dsw-specific-bubble);
+      color: var(--dsw-alias-label-primary);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .assistant-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 1.68;
+      color: var(--dsw-alias-label-primary);
+    }
+    .assistant-msg p { margin: 0; }
+    .assistant-msg code {
+      font-family: var(--ds-font-family-code);
+      font-size: 12.5px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--dsw-alias-markdown-inline-code);
+    }
+
+    .code-card {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-markdown-code-block);
+    }
+    .code-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      font-size: 11px;
+      font-family: var(--ds-font-family-code);
+      color: var(--dsw-alias-label-tertiary);
+      background: var(--dsw-alias-markdown-code-block-banner);
+      border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+    }
+    .code-card pre {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: var(--ds-font-family-code);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--shiki-foreground);
+      overflow-x: auto;
+    }
+    .tok-k { color: var(--shiki-token-keyword); }
+    .tok-s { color: var(--shiki-token-string); }
+    .tok-f { color: var(--shiki-token-function); }
+    .tok-c { color: var(--shiki-token-comment); }
+    .tok-n { color: var(--shiki-token-constant); }
+
+    /* Composer Area matching DSH InputBar.tsx / InputBar.module.css */
+    .composer-seat {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 28px 18px;
+      width: 100%;
+    }
+
+    .composer-wrapper {
+      width: 100%;
+      max-width: var(--dsh-composer-card-max-width);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Outer shell mimic (workspace row + InputBar card) */
+    [data-composer-card] {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      border-radius: var(--dsw-radius-panel);
+      background: var(--dsw-specific-input-major);
+      border: 0.5px solid var(--dsw-alias-border-l2);
+      padding: 0;
+    }
+
+    .composer-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 16px 9px;
+      font-size: 12.5px;
+      color: var(--dsw-alias-label-secondary);
+      border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .meta-pill:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+    .composer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px 14px 10px;
+    }
+
+    .composer-input {
+      width: 100%;
+      min-height: 36px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+    .composer-input::placeholder {
+      color: var(--dsw-alias-label-caption);
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .composer-left,
+    .composer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      background: var(--dsw-alias-interactive-bg-hover);
+      color: var(--dsw-alias-label-primary);
+    }
+
+    .chip-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip-select:hover {
+      background: var(--dsw-alias-interactive-bg-hover);
+      color: var(--dsw-alias-label-primary);
+    }
+
+    .InputBar_primary {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 999px;
+      background: var(--dsw-alias-button-info-fill);
+      color: var(--dsw-alias-label-on-color);
+      cursor: pointer;
+    }
+    .InputBar_primary:hover {
+      background: var(--dsw-alias-button-info-hover);
+    }
+
+    .composer-dock {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--dsw-alias-label-caption);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .app-frame { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+  </style>
+</head>
+<body data-ds-dark-theme>
+  <div class="app-frame">
+    <aside class="sidebar">
+      <div class="traffic-lights">
+        <div class="dots">
+          <span class="dot r"></span>
+          <span class="dot y"></span>
+          <span class="dot g"></span>
+        </div>
+        <span class="brand-tag">DSH DESKTOP</span>
+      </div>
+      <button class="new-btn" id="btn-hero-mode" type="button">
+        <span>＋</span>
+        <span>新建对话 / New Session</span>
+      </button>
+
+      <div class="nav-group-label">Today</div>
+      <div class="nav-item active" id="nav-chat">Zero-G 圣诞主题 UI 设计</div>
+      <div class="nav-item">DeepSeek Harness 插件架构</div>
+      <div class="nav-item">Canvas 微重力雪花性能优化</div>
+
+      <div class="nav-group-label">Workspaces</div>
+      <div class="nav-item">work8mi/dsh-zero-g-xmas-ui</div>
+      <div class="nav-item">deepseek-ai/deepseek-harness</div>
+
+      <div class="sidebar-footer">
+        <div class="sim-bar">
+          <div class="sim-row">
+            <span>视图模式</span>
+            <div class="sim-btns">
+              <button type="button" id="view-hero">Hero</button>
+              <button type="button" id="view-chat" class="active">Chat</button>
+            </div>
+          </div>
+          <div class="sim-row">
+            <span>DSH 宿主</span>
+            <div class="sim-btns">
+              <button type="button" id="host-dark" class="active">Dark</button>
+              <button type="button" id="host-light">Light</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="center-col">
+      <header class="topbar">
+        <div class="topbar-title">
+          <span>Zero-G 圣诞主题 UI 设计</span>
+          <span class="badge">dsh-zero-g-xmas-ui</span>
+        </div>
+        <span>点击右下角 ❄️ 切换配色 / 积雪 / 飘雪</span>
+      </header>
+
+      <section class="content-stage" id="stage">
+        <div class="chat-thread" id="chat-view">
+          <div class="msg_userStack">
+            <div class="msg_bubble">
+              我想给 DSH Desktop / Web 设计一套圣诞主题 UI，参考反重力（Antigravity）的极简暗夜雪景风格，输入框顶部有淡淡的雕塑感积雪。
+            </div>
+          </div>
+
+          <div class="assistant-msg">
+            <p>
+              已基于 DeepSeek Harness 官方 <code>ctx.theme.overrideTokens</code> 令牌系统与
+              <code>[data-composer-card]</code> 锚点生成插件 <code>dsh-zero-g-xmas-ui</code>。它完整还原了反重力曜石暗夜基底（<code>#070709</code> / <code>#131317</code>）、电光钴蓝发送键（<code>#2f71e3</code>）与顶缘冰霜雪脊。
+            </p>
+            <div class="code-card">
+              <div class="code-banner">
+                <span>bash — Install on DSH Desktop / Web</span>
+                <span>MIT</span>
+              </div>
+              <pre><span class="tok-c"># 安装到 DSH Web</span>
+<span class="tok-f">dsh</span> plugin --profile web add <span class="tok-s">github:work8mi/dsh-zero-g-xmas-ui</span>
+
+<span class="tok-c"># 安装到 DSH Desktop</span>
+<span class="tok-f">dsh</span> plugin --profile desktop add <span class="tok-s">github:work8mi/dsh-zero-g-xmas-ui</span></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stack" id="hero-view" style="display:none;">
+          <div class="hero-headline">
+            <span style="opacity:0.75">✦</span>
+            <span>Set up my environment</span>
+          </div>
+          <div id="hero-composer-slot"></div>
+        </div>
+      </section>
+
+      <div class="composer-seat" id="chat-composer-slot">
+        <div class="composer-wrapper" id="composer-movable">
+          <div data-composer-card>
+            <div class="composer-meta-row">
+              <span class="meta-pill">☁ Remote ▾</span>
+              <span class="meta-pill">☁ work8mi/dsh-zero-g-xmas-ui ▾</span>
+              <span class="meta-pill">⎇ Repo default ▾</span>
+            </div>
+            <div class="composer-inner">
+              <textarea
+                class="composer-input"
+                rows="1"
+                placeholder="输入指令，体验反重力圣诞主题输入框积雪效果…"
+              >我想给DSH desktop 或者 web 设计一套圣诞主题的UI，参考是反重力的圣诞主题UI</textarea>
+              <div class="composer-row">
+                <div class="composer-left">
+                  <button class="icon-btn" type="button" title="Add">+</button>
+                  <button class="chip-select" type="button">
+                    <span style="color:#60a5fa">✦</span>
+                    <span>DeepSeek-V3.2 Reasoner</span>
+                    <span style="opacity:0.6">▾</span>
+                  </button>
+                </div>
+                <div class="composer-right">
+                  <button class="chip-select" type="button">
+                    <span>🛡 Turbo</span>
+                    <span style="opacity:0.6">▾</span>
+                  </button>
+                  <button class="InputBar_primary" type="button" aria-label="Send">
+                    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 8h10M9 4l4 4-4 4"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="composer-dock">
+            <span>Context 14.2k / 128k</span>
+            <span>·</span>
+            <span>Zero-G Xmas Plugin Active</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Minimal faithful DSH ThemeRuntime + ModuleLoader host shim -->
+  <script>
+    (function bootstrapMockDshHost() {
+      const listeners = new Set();
+      const overrideLayers = new Map();
+      let seq = 0;
+      let hostScheme = "dark";
+      let appliedKeys = [];
+
+      function applySnapshot() {
+        const body = document.body;
+        if (hostScheme === "dark") body.setAttribute("data-ds-dark-theme", "");
+        else body.removeAttribute("data-ds-dark-theme");
+        document.documentElement.style.colorScheme = hostScheme;
+
+        for (const k of appliedKeys) body.style.removeProperty(k);
+        appliedKeys = [];
+
+        const ordered = [...overrideLayers.values()].sort((a, b) => a.seq - b.seq);
+        const tokens = {};
+        for (const layer of ordered) {
+          for (const [k, pair] of Object.entries(layer.tokens)) {
+            tokens[k] = pair[hostScheme];
+          }
+        }
+        for (const [k, v] of Object.entries(tokens)) {
+          body.style.setProperty(k, v);
+          appliedKeys.push(k);
+        }
+
+        const snapshot = {
+          preference: hostScheme,
+          active: { id: hostScheme, colorScheme: hostScheme, tokens },
+        };
+        listeners.forEach((fn) => fn(snapshot));
+      }
+
+      const ctx = {
+        theme: {
+          getTheme() {
+            return { preference: hostScheme, active: { id: hostScheme, colorScheme: hostScheme, tokens: {} } };
+          },
+          overrideTokens(source, tokens) {
+            for (const [name, pair] of Object.entries(tokens)) {
+              if (!pair || typeof pair.light !== "string" || typeof pair.dark !== "string") {
+                throw new TypeError(`Invalid override pair for ${name}`);
+              }
+            }
+            const layer = { seq: seq++, tokens };
+            overrideLayers.set(source, layer);
+            applySnapshot();
+            return () => {
+              if (overrideLayers.get(source) !== layer) return;
+              overrideLayers.delete(source);
+              applySnapshot();
+            };
+          },
+        },
+        on(event, fn) {
+          if (event === "theme/change") listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+        effect(fn) {
+          return fn();
+        },
+      };
+
+      window.__MockDshHost = {
+        setHostScheme(next) {
+          hostScheme = next;
+          applySnapshot();
+        },
+      };
+
+      window.__ModuleLoader__ = {
+        load({ factory }) {
+          const mod = factory(() => ({}));
+          if (typeof mod.apply === "function") mod.apply(ctx);
+        },
+      };
+
+      // View mode & host scheme simulator buttons
+      const stage = document.getElementById("stage");
+      const chatView = document.getElementById("chat-view");
+      const heroView = document.getElementById("hero-view");
+      const composer = document.getElementById("composer-movable");
+      const chatSlot = document.getElementById("chat-composer-slot");
+      const heroSlot = document.getElementById("hero-composer-slot");
+      const btnHero = document.getElementById("view-hero");
+      const btnChat = document.getElementById("view-chat");
+      const btnNew = document.getElementById("btn-hero-mode");
+      const navChat = document.getElementById("nav-chat");
+      const btnHostDark = document.getElementById("host-dark");
+      const btnHostLight = document.getElementById("host-light");
+
+      function setMode(mode) {
+        if (mode === "hero") {
+          stage.classList.add("hero-mode");
+          chatView.style.display = "none";
+          heroView.style.display = "flex";
+          chatSlot.style.display = "none";
+          heroSlot.appendChild(composer);
+          btnHero.classList.add("active");
+          btnChat.classList.remove("active");
+        } else {
+          stage.classList.remove("hero-mode");
+          chatView.style.display = "flex";
+          heroView.style.display = "none";
+          chatSlot.style.display = "flex";
+          chatSlot.appendChild(composer);
+          btnChat.classList.add("active");
+          btnHero.classList.remove("active");
+        }
+      }
+
+      btnHero.addEventListener("click", () => setMode("hero"));
+      btnNew.addEventListener("click", () => setMode("hero"));
+      btnChat.addEventListener("click", () => setMode("chat"));
+      navChat.addEventListener("click", () => setMode("chat"));
+
+      btnHostDark.addEventListener("click", () => {
+        btnHostDark.classList.add("active");
+        btnHostLight.classList.remove("active");
+        window.__MockDshHost.setHostScheme("dark");
+      });
+      btnHostLight.addEventListener("click", () => {
+        btnHostLight.classList.add("active");
+        btnHostDark.classList.remove("active");
+        window.__MockDshHost.setHostScheme("light");
+      });
+    })();
+  </script>
+  <!-- Load the ACTUAL DSH plugin browser bundle -->
+  <script src="../lib/client.js"></script>
+</body>
+</html>
